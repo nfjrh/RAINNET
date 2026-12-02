@@ -1,4 +1,4 @@
-"""Latih model JSB (MLP) untuk prediksi hujan / tidak hujan.
+"""Latih model JSB (perceptron 1 neuron + sigmoid) untuk prediksi hujan / tidak hujan.
 
 Jalankan:  python train.py
 Hasil   :  models/rainnet_model.joblib  dan  models/metrics.json
@@ -43,11 +43,11 @@ def muat_data():
 
 
 def buat_model():
+    """Perceptron: 1 neuron, tanpa lapisan tersembunyi, aktivasi sigmoid."""
     return make_pipeline(
         StandardScaler(),
-        MLPClassifier(hidden_layer_sizes=(16, 8), activation="relu",
-                      alpha=1e-3, max_iter=2000, early_stopping=True,
-                      n_iter_no_change=30, random_state=42),
+        MLPClassifier(hidden_layer_sizes=(), activation="logistic",
+                      alpha=1e-3, max_iter=2000, random_state=42),
     )
 
 
