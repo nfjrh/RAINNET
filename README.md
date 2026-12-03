@@ -5,7 +5,7 @@ Prediksi hujan / tidak hujan dari suhu, kelembapan, tekanan udara, dan kecepatan
 ```bash
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python train.py      # melatih model -> models/rainnet_model.joblib
+python train.py      # melatih model -> models/rainnet_model.npz
 python run.py        # buka http://127.0.0.1:5000
 ```
 
