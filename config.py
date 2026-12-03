@@ -18,7 +18,7 @@ class Config:
     LOKASI_LON = float(os.environ.get("LOKASI_LON", "119.4327"))
 
     # Model JSB hasil pelatihan (dibuat oleh: python train.py)
-    MODEL_PATH = os.path.join(BASE_DIR, "models", "rainnet_model.joblib")
+    MODEL_PATH = os.path.join(BASE_DIR, "models", "rainnet_model.npz")
 
     # Batas nilai wajar tiap variabel (validasi input)
     LIMITS = {

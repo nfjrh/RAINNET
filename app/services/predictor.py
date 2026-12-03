@@ -3,9 +3,9 @@ import json
 import os
 from functools import lru_cache
 
-import joblib
-import pandas as pd
 from flask import current_app
+
+from jsb import JSB
 
 FITUR = ["suhu", "kelembapan", "tekanan", "angin"]
 
@@ -15,7 +15,7 @@ def _muat_model(path):
     if not os.path.exists(path):
         raise FileNotFoundError(
             f"Model belum ada di {path}. Jalankan dulu:  python train.py")
-    return joblib.load(path)
+    return JSB.muat(path)
 
 
 def muat_metrik():
@@ -34,8 +34,7 @@ def hitung_peluang_hujan(suhu, kelembapan, tekanan, angin):
     Satuan input: suhu C, kelembapan %, tekanan hPa, angin km/jam.
     """
     model = _muat_model(current_app.config["MODEL_PATH"])
-    x = pd.DataFrame([[suhu, kelembapan, tekanan, angin]], columns=FITUR)
-    peluang = model.predict_proba(x)[0][1]  # kelas 1 = hujan
+    peluang = model.peluang([suhu, kelembapan, tekanan, angin])[0]
     # Batasi 0,1-99,9 agar tidak tampil "100%" (model tidak pernah benar-benar pasti)
     return round(min(max(float(peluang) * 100, 0.1), 99.9), 1)
 

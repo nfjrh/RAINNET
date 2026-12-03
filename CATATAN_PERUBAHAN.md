@@ -7,7 +7,7 @@
 | Variabel input | suhu, kelembapan, tekanan, angin | sama (suhu rata-rata, kelembapan rata-rata, tekanan laut rata-rata, kecepatan angin rata-rata) | Semua tersedia di dataset |
 | Satuan angin | km/jam | km/jam | Dataset dalam m/s, dikonversi (x 3,6) saat pelatihan |
 | Label hujan | tidak dijelaskan | hujan = curah hujan harian >= 1 mm | Ambang umum; sudah sesuai kolom `hujan` di dataset |
-| Model | JSB | MLP (scikit-learn), 2 lapisan tersembunyi (16 dan 8 neuron) | JSB sederhana yang cukup untuk 4 variabel |
+| Model | JSB | JST Backpropagation 4-4-1 (NumPy, jsb.py): 1 hidden layer 4 neuron sigmoid | JSB sederhana yang cukup untuk 4 variabel |
 | Pengujian akurasi | perlu diuji | data dibagi berdasarkan waktu: latih 2015-2023, uji 2024-2025 | Menghindari akurasi yang terlalu optimis |
 | Hasil | - | akurasi uji 80,3% (pembanding: selalu menebak mayoritas 60,3%) | Lihat `models/metrics.json` |
 
