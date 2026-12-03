@@ -1,12 +1,16 @@
-"""Latih model JSB (perceptron 1 neuron + sigmoid) untuk prediksi hujan / tidak hujan.
+"""Latih model JSB (JST Backpropagation 4-4-1, ditulis dengan NumPy) untuk
+prediksi hujan / tidak hujan.
 
 Jalankan:  python train.py
-Hasil   :  models/rainnet_model.joblib  dan  models/metrics.json
+Hasil   :  models/rainnet_model.npz  dan  models/metrics.json
 
 Input model (4 variabel, sesuai mockup):
     suhu (C), kelembapan (%), tekanan laut (hPa ), kecepatan angin (km/jam)
 Target:
     hujan = 1 jika curah hujan >= 1 mm pada hari yang sama, selain itu 0.
+
+Arsitektur: 4 input -> 1 hidden layer (4 neuron, sigmoid) -> 1 output (sigmoid).
+Kode jaringannya ada di jsb.py.
 
 Data dibagi berdasarkan WAKTU (bukan acak): 2015-2023 untuk latih,
 2024-2025 untuk uji, supaya akurasi tidak terlalu optimis.
@@ -14,22 +18,22 @@ Data dibagi berdasarkan WAKTU (bukan acak): 2015-2023 untuk latih,
 import json
 import os
 
-import joblib
+import numpy as np
 import pandas as pd
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.neural_network import MLPClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+
+from jsb import JSB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data", "dataset_cuaca_makassar_harian.csv")
-OUT_MODEL = os.path.join(BASE, "models", "rainnet_model.joblib")
+OUT_MODEL = os.path.join(BASE, "models", "rainnet_model.npz")
 OUT_METRICS = os.path.join(BASE, "models", "metrics.json")
 
 FITUR = ["suhu", "kelembapan", "tekanan", "angin"]
 TANGGAL_UJI = "2024-01-01"
+EPOCH = 2000   # berapa kali jaringan melihat seluruh data latih
+LAJU = 0.5     # seberapa besar bobot dikoreksi tiap langkah
 
-    
+
 def muat_data():
     df = pd.read_csv(DATA, parse_dates=["tanggal"])
     df = df.rename(columns={
@@ -43,12 +47,7 @@ def muat_data():
 
 
 def buat_model():
-    """Perceptron: 1 neuron, tanpa lapisan tersembunyi, aktivasi sigmoid."""
-    return make_pipeline(
-        StandardScaler(),
-        MLPClassifier(hidden_layer_sizes=(), activation="logistic",
-                      alpha=1e-3, max_iter=2000, random_state=42),
-    )
+    return JSB(n_input=len(FITUR), n_hidden=4, seed=42)
 
 
 def main():
@@ -56,26 +55,34 @@ def main():
     latih = df[df["tanggal"] < TANGGAL_UJI]
     uji = df[df["tanggal"] >= TANGGAL_UJI]
 
-    model = buat_model().fit(latih[FITUR], latih["hujan"])
-    pred = model.predict(uji[FITUR])
+    model = buat_model().latih(latih[FITUR].values, latih["hujan"].values,
+                               epoch=EPOCH, laju=LAJU)
+    y = uji["hujan"].values
+    pred = model.prediksi(uji[FITUR].values)
 
-    mayoritas = max(uji["hujan"].mean(), 1 - uji["hujan"].mean())
-    tn, fp, fn, tp = confusion_matrix(uji["hujan"], pred).ravel()
+    tp = int(((pred == 1) & (y == 1)).sum())
+    tn = int(((pred == 0) & (y == 0)).sum())
+    fp = int(((pred == 1) & (y == 0)).sum())
+    fn = int(((pred == 0) & (y == 1)).sum())
+    akurasi = (tp + tn) / len(y)
+    f1 = 2 * tp / (2 * tp + fp + fn)
+    mayoritas = max(y.mean(), 1 - y.mean())
     metrik = {
         "jumlah_data": int(len(df)),
         "data_latih": int(len(latih)),
         "data_uji": int(len(uji)),
         "periode": f"{df['tanggal'].min().date()} s.d. {df['tanggal'].max().date()}",
-        "akurasi_uji": round(accuracy_score(uji["hujan"], pred) * 100, 1),
-        "f1_uji": round(f1_score(uji["hujan"], pred) * 100, 1),
-        "akurasi_tebak_mayoritas": round(mayoritas * 100, 1),
-        "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp),
+        "akurasi_uji": round(akurasi * 100, 1),
+        "f1_uji": round(f1 * 100, 1),
+        "akurasi_tebak_mayoritas": round(float(mayoritas) * 100, 1),
+        "tn": tn, "fp": fp, "fn": fn, "tp": tp,
     }
 
     # Model akhir dilatih ulang dengan seluruh data
-    final = buat_model().fit(df[FITUR], df["hujan"])
+    final = buat_model().latih(df[FITUR].values, df["hujan"].values,
+                               epoch=EPOCH, laju=LAJU)
     os.makedirs(os.path.dirname(OUT_MODEL), exist_ok=True)
-    joblib.dump(final, OUT_MODEL)
+    final.simpan(OUT_MODEL)
     with open(OUT_METRICS, "w", encoding="utf-8") as f:
         json.dump(metrik, f, indent=2, ensure_ascii=False)
 
